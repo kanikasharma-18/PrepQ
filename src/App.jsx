@@ -43,6 +43,10 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/dashboard" element={<DashboardOverviewPage />} />
+        <Route
+          path="/dashboard/goals"
+          element={<DashboardOverviewPage page="goals" />}
+        />
       </Routes>
     </>
   )

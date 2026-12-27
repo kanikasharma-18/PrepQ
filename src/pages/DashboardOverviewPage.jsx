@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { useTheme } from '../hooks/useTheme.js'
+import DashboardGoals from '../components/DashboardGoals.jsx'
 import {
   user,
   currentGoal,
@@ -68,7 +69,56 @@ function ProgressBar({ value, max = 100, delay = 0.3 }) {
 // ─── Sidebar Nav Content ──────────────────────────────────────────────────────
 // Extracted so it can be reused in both desktop sidebar and mobile drawer.
 
-function SidebarContent({ collapsed, onToggle, onClose }) {
+function SidebarNavLink({ to, label, Icon, active, collapsed, onClose }) {
+  return (
+    <Link
+      to={to}
+      onClick={onClose}
+      aria-current={active ? 'page' : undefined}
+      className={`group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 select-none transition-colors ${
+        active
+          ? 'cursor-default'
+          : 'cursor-pointer hover:bg-black/[0.04] dark:hover:bg-white/[0.04]'
+      }`}
+      title={collapsed ? label : undefined}
+    >
+      <div
+        className={`absolute inset-0 rounded-xl border ${
+          active
+            ? 'border-transparent bg-neutral-900 dark:border-white/[0.08] dark:bg-white/[0.07]'
+            : 'border-transparent'
+        }`}
+      />
+      {active && (
+        <div className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent-500" />
+      )}
+      <Icon
+        size={14}
+        strokeWidth={2}
+        className={`relative shrink-0 ${
+          active ? 'text-white dark:text-white' : 'text-neutral-400 dark:text-neutral-500'
+        }`}
+      />
+      <span
+        className={`relative overflow-hidden whitespace-nowrap text-[13px] font-semibold ${
+          active ? 'text-white dark:text-white' : 'text-neutral-600 dark:text-neutral-400'
+        }`}
+        style={{
+          maxWidth: collapsed ? 0 : 160,
+          opacity: collapsed ? 0 : 1,
+          transition: `opacity 0.12s ease, max-width 0.25s ${EASE}`,
+        }}
+      >
+        {label}
+      </span>
+    </Link>
+  )
+}
+
+function SidebarContent({ collapsed, onToggle, onClose, page }) {
+  const overviewActive = page === 'overview'
+  const goalsActive = page === 'goals'
+
   return (
     <>
       {/* Header — logo + collapse toggle */}
@@ -125,32 +175,23 @@ function SidebarContent({ collapsed, onToggle, onClose }) {
           </p>
         )}
 
-        {/* Overview — only implemented page */}
-        <div
-          className="relative flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-default select-none overflow-hidden"
-          title={collapsed ? 'Overview' : undefined}
-        >
-          {/* Active background */}
-          <div className="absolute inset-0 rounded-xl bg-neutral-900 dark:bg-white/[0.07] border border-transparent dark:border-white/[0.08]" />
-          {/* Accent left pip */}
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-accent-500" />
-
-          <LayoutDashboard
-            size={14}
-            strokeWidth={2}
-            className="relative shrink-0 text-white dark:text-white"
+        <div className="space-y-1">
+          <SidebarNavLink
+            to="/dashboard"
+            label="Overview"
+            Icon={LayoutDashboard}
+            active={overviewActive}
+            collapsed={collapsed}
+            onClose={onClose}
           />
-
-          <span
-            className="relative text-[13px] font-semibold text-white dark:text-white whitespace-nowrap overflow-hidden"
-            style={{
-              maxWidth: collapsed ? 0 : 160,
-              opacity: collapsed ? 0 : 1,
-              transition: `opacity 0.12s ease, max-width 0.25s ${EASE}`,
-            }}
-          >
-            Overview
-          </span>
+          <SidebarNavLink
+            to="/dashboard/goals"
+            label="My Goals"
+            Icon={Target}
+            active={goalsActive}
+            collapsed={collapsed}
+            onClose={onClose}
+          />
         </div>
       </nav>
 
@@ -187,7 +228,7 @@ function SidebarContent({ collapsed, onToggle, onClose }) {
 
 // ─── Sidebar (Desktop) ────────────────────────────────────────────────────────
 
-function Sidebar({ collapsed, onToggle }) {
+function Sidebar({ collapsed, onToggle, page }) {
   return (
     <aside
       className="hidden lg:flex flex-col shrink-0 border-r border-black/[0.05] dark:border-white/[0.06] bg-white/55 dark:bg-neutral-950/55 backdrop-blur-md sticky top-0 h-screen overflow-hidden"
@@ -197,14 +238,14 @@ function Sidebar({ collapsed, onToggle }) {
         transition: `width 0.25s ${EASE}, min-width 0.25s ${EASE}`,
       }}
     >
-      <SidebarContent collapsed={collapsed} onToggle={onToggle} />
+      <SidebarContent collapsed={collapsed} onToggle={onToggle} page={page} />
     </aside>
   )
 }
 
 // ─── Mobile Drawer ────────────────────────────────────────────────────────────
 
-function MobileDrawer({ open, onClose }) {
+function MobileDrawer({ open, onClose, page }) {
   return (
     <AnimatePresence>
       {open && (
@@ -228,7 +269,7 @@ function MobileDrawer({ open, onClose }) {
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             className="fixed left-0 top-0 bottom-0 w-[248px] z-50 lg:hidden flex flex-col border-r border-black/[0.05] dark:border-white/[0.06] bg-white/95 dark:bg-neutral-950/95 backdrop-blur-xl"
           >
-            <SidebarContent collapsed={false} onClose={onClose} />
+            <SidebarContent collapsed={false} onClose={onClose} page={page} />
           </motion.div>
         </>
       )}
@@ -238,7 +279,7 @@ function MobileDrawer({ open, onClose }) {
 
 // ─── TopBar ───────────────────────────────────────────────────────────────────
 
-function TopBar({ onMenuOpen }) {
+function TopBar({ onMenuOpen, pageTitle }) {
   const { dark, toggleTheme } = useTheme()
 
   return (
@@ -267,7 +308,7 @@ function TopBar({ onMenuOpen }) {
         </span>
         <ChevronRight size={12} className="text-neutral-300 dark:text-neutral-600" />
         <span className="text-[13px] font-semibold text-neutral-700 dark:text-neutral-300">
-          Overview
+          {pageTitle}
         </span>
       </div>
 
@@ -371,13 +412,13 @@ function GoalCard() {
               days remaining
             </p>
           </div>
-          <button
-            type="button"
+          <Link
+            to="/dashboard/goals"
             className="flex items-center gap-1 text-[12px] font-semibold text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors duration-200 group cursor-pointer whitespace-nowrap"
           >
             View Goal
             <ChevronRight size={12} className="group-hover:translate-x-0.5 transition-transform duration-200" />
-          </button>
+          </Link>
         </div>
       </div>
     </motion.div>
@@ -649,7 +690,7 @@ function InsightCard() {
 
 // ─── DashboardOverviewPage ────────────────────────────────────────────────────
 
-export default function DashboardOverviewPage() {
+export default function DashboardOverviewPage({ page = 'overview' }) {
   // Sidebar: expanded on desktop, collapsed on tablets (lg=false by default for ≤1024px is handled by CSS)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -664,66 +705,81 @@ export default function DashboardOverviewPage() {
       <div className="fixed bottom-[10%] left-[-5%] w-[50%] h-[45%] rounded-full bg-blue-100/10 dark:bg-blue-950/[0.03] blur-[150px] pointer-events-none z-0" />
 
       {/* ── Mobile drawer ── */}
-      <MobileDrawer open={mobileOpen} onClose={() => setMobileOpen(false)} />
+      <MobileDrawer
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        page={page}
+      />
 
       {/* ── Desktop sidebar ── */}
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((p) => !p)} />
+      <Sidebar
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((p) => !p)}
+        page={page}
+      />
 
       {/* ── Main column — flex-1 so it auto-expands when sidebar collapses ── */}
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
-        <TopBar onMenuOpen={() => setMobileOpen(true)} />
+        <TopBar
+          onMenuOpen={() => setMobileOpen(true)}
+          pageTitle={page === 'goals' ? 'My Goals' : 'Overview'}
+        />
 
         <main className="flex-1 overflow-y-auto">
           <div className="px-5 sm:px-7 lg:px-9 py-10 pb-24">
+            {page === 'goals' ? (
+              <DashboardGoals />
+            ) : (
+              <>
+                {/* ── Greeting ─────────────────────────────────────────── */}
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                  className="mb-9"
+                >
+                  <h1 className="font-display text-[2.25rem] sm:text-[2.6rem] font-extrabold tracking-tight text-neutral-950 dark:text-white leading-[1.1]">
+                    {getGreeting()}, {user.name} 👋
+                  </h1>
+                  <p className="mt-2.5 text-[15px] text-neutral-500 dark:text-neutral-400 font-normal leading-relaxed">
+                    Here's what you need to focus on today.
+                  </p>
+                </motion.div>
 
-            {/* ── Greeting ─────────────────────────────────────────── */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mb-9"
-            >
-              <h1 className="font-display text-[2.25rem] sm:text-[2.6rem] font-extrabold tracking-tight text-neutral-950 dark:text-white leading-[1.1]">
-                {getGreeting()}, {user.name} 👋
-              </h1>
-              <p className="mt-2.5 text-[15px] text-neutral-500 dark:text-neutral-400 font-normal leading-relaxed">
-                Here's what you need to focus on today.
-              </p>
-            </motion.div>
-
-            {/* ── Current Goal — full width ─────────────────────── */}
-            <section aria-labelledby="goal-heading" className="mb-5">
-              <h2 id="goal-heading" className="sr-only">Current Goal</h2>
-              <GoalCard />
-            </section>
-
-            {/* ── Today's Plan — full width ────────────────────── */}
-            <section aria-labelledby="todays-plan-heading" className="mb-5">
-              <h2 id="todays-plan-heading" className="sr-only">Today's Plan</h2>
-              <TodaysPlanCard />
-            </section>
-
-            {/* ── Two-column: Weekly Progress + Focus Drift ─────── */}
-            <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-5 mb-5">
-              <section aria-labelledby="weekly-heading">
-                <h2 id="weekly-heading" className="sr-only">Weekly Progress</h2>
-                <WeeklyProgressCard />
-              </section>
-
-              {focusDrift.detected && (
-                <section aria-labelledby="focus-drift-heading">
-                  <h2 id="focus-drift-heading" className="sr-only">Focus Drift</h2>
-                  <FocusDriftCard />
+                {/* ── Current Goal — full width ─────────────────────── */}
+                <section aria-labelledby="goal-heading" className="mb-5">
+                  <h2 id="goal-heading" className="sr-only">Current Goal</h2>
+                  <GoalCard />
                 </section>
-              )}
-            </div>
 
-            {/* ── PrepQ Insight — full width ───────────────────── */}
-            <section aria-labelledby="insight-heading">
-              <h2 id="insight-heading" className="sr-only">PrepQ Insight</h2>
-              <InsightCard />
-            </section>
+                {/* ── Today's Plan — full width ────────────────────── */}
+                <section aria-labelledby="todays-plan-heading" className="mb-5">
+                  <h2 id="todays-plan-heading" className="sr-only">Today's Plan</h2>
+                  <TodaysPlanCard />
+                </section>
 
+                {/* ── Two-column: Weekly Progress + Focus Drift ─────── */}
+                <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-5 mb-5">
+                  <section aria-labelledby="weekly-heading">
+                    <h2 id="weekly-heading" className="sr-only">Weekly Progress</h2>
+                    <WeeklyProgressCard />
+                  </section>
+
+                  {focusDrift.detected && (
+                    <section aria-labelledby="focus-drift-heading">
+                      <h2 id="focus-drift-heading" className="sr-only">Focus Drift</h2>
+                      <FocusDriftCard />
+                    </section>
+                  )}
+                </div>
+
+                {/* ── PrepQ Insight — full width ───────────────────── */}
+                <section aria-labelledby="insight-heading">
+                  <h2 id="insight-heading" className="sr-only">PrepQ Insight</h2>
+                  <InsightCard />
+                </section>
+              </>
+            )}
           </div>
         </main>
       </div>
